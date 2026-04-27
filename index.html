@@ -1,530 +1,877 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SoundWave — 高品质音乐播放器</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap');
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c28;--surface3:#252535;
-  --accent:#7c6fcd;--accent2:#a593f5;--text:#e8e6f0;--muted:#7a788a;
-  --border:#2a2a3e;--success:#4ecb71;--warning:#f0b429;--danger:#f06060;
-}
-html,body{height:100%;overflow:hidden}
-body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text)}
-.app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:auto 1fr auto;height:100vh;overflow:hidden}
-.sidebar{grid-row:1/3;background:var(--surface);border-right:1px solid var(--border);padding:20px 0;display:flex;flex-direction:column;overflow:hidden}
-.logo{padding:0 20px 24px;display:flex;align-items:center;gap:10px}
-.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center}
-.logo-icon svg{width:18px;height:18px;fill:white}
-.logo-text{font-size:16px;font-weight:600;letter-spacing:.5px}
-.logo-text span{color:var(--accent2)}
-.nav-section{padding:0 12px;margin-bottom:8px}
-.nav-label{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;padding:0 8px;margin-bottom:8px}
-.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--muted);transition:.15s;margin-bottom:2px;user-select:none}
-.nav-item:hover{background:var(--surface2);color:var(--text)}
-.nav-item.active{background:var(--surface3);color:var(--accent2)}
-.nav-item svg{width:16px;height:16px;flex-shrink:0;fill:currentColor}
-.cat-list{flex:1;overflow-y:auto;padding:0 12px}
-.cat-list::-webkit-scrollbar{width:4px}
-.cat-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
-.cat-chip{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:2px;transition:.15s;color:var(--muted);user-select:none}
-.cat-chip:hover{background:var(--surface2);color:var(--text)}
-.cat-chip.active{background:var(--surface3);color:var(--accent2)}
-.cat-chip .badge-sm{background:var(--surface3);font-size:10px;padding:2px 7px;border-radius:10px;font-family:'Space Mono',monospace}
-.main{grid-column:2;background:var(--bg);overflow-y:auto;padding:28px 32px}
-.main::-webkit-scrollbar{width:6px}
-.main::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
-.topbar{display:flex;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap}
-.search-wrap{flex:1;min-width:200px;position:relative}
-.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;fill:var(--muted)}
-.search-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px 10px 40px;font-size:14px;color:var(--text);font-family:'Outfit',sans-serif;transition:.15s;outline:none}
-.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,111,205,.15)}
-.search-input::placeholder{color:var(--muted)}
-.filter-btn{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-size:13px;color:var(--muted);cursor:pointer;font-family:'Outfit',sans-serif;white-space:nowrap;transition:.15s}
-.filter-btn:hover{border-color:var(--accent);color:var(--text)}
-.filter-btn.active{background:var(--accent);border-color:var(--accent);color:white}
-.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.section-title{font-size:18px;font-weight:600}
-.section-sub{font-size:12px;color:var(--muted)}
-.genre-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:32px}
-.genre-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:.2s;user-select:none}
-.genre-card:hover{border-color:var(--accent);transform:translateY(-2px)}
-.genre-card.active{border-color:var(--accent2);background:var(--surface2)}
-.genre-icon{font-size:24px;margin-bottom:8px}
-.genre-name{font-size:13px;font-weight:500}
-.genre-count{font-size:11px;color:var(--muted);margin-top:2px}
-.tag-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.tag{padding:5px 14px;border-radius:20px;font-size:12px;border:1px solid var(--border);cursor:pointer;transition:.15s;color:var(--muted);user-select:none}
-.tag:hover{border-color:var(--accent);color:var(--text)}
-.tag.active{background:var(--accent);border-color:var(--accent);color:white}
-.track-list{display:flex;flex-direction:column;gap:3px}
-.track-item{display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:14px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:.15s;border:1px solid transparent;user-select:none}
-.track-item:hover{background:var(--surface);border-color:var(--border)}
-.track-item.playing{background:var(--surface2);border-color:var(--accent)}
-.track-num-cell{position:relative;width:20px;text-align:center}
-.track-num{font-size:12px;color:var(--muted);font-family:'Space Mono',monospace}
-.play-icon-small{display:none;color:var(--accent2)}
-.track-item.playing .track-num{display:none}
-.track-item.playing .play-icon-small{display:block}
-.track-item:hover .track-num{display:none}
-.track-item:hover .play-icon-small{display:block}
-.track-info{min-width:0}
-.track-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.track-item.playing .track-title{color:var(--accent2)}
-.track-artist{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.track-badges{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.badge{font-size:10px;padding:2px 7px;border-radius:5px;font-family:'Space Mono',monospace;white-space:nowrap}
-.badge-hq{background:rgba(78,203,113,.12);color:var(--success);border:1px solid rgba(78,203,113,.3)}
-.badge-genre{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
-.badge-mood{background:rgba(124,111,205,.12);color:var(--accent2);border:1px solid rgba(124,111,205,.3)}
-.badge-source{background:rgba(240,180,41,.08);color:var(--warning);border:1px solid rgba(240,180,41,.25)}
-.badge-dl{background:rgba(78,203,113,.12);color:var(--success);border:1px solid rgba(78,203,113,.3)}
-.track-dl{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;flex-shrink:0}
-.track-dl:hover{border-color:var(--success);color:var(--success);background:rgba(78,203,113,.1)}
-.track-dl.downloaded{border-color:var(--success);color:var(--success);background:rgba(78,203,113,.1)}
-.track-dl svg{width:14px;height:14px;fill:currentColor}
-.player{grid-column:1/3;background:var(--surface);border-top:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:24px}
-.now-playing{display:flex;align-items:center;gap:12px;width:220px;flex-shrink:0}
-.np-art{width:44px;height:44px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:22px;border:1px solid var(--border)}
-.np-info{min-width:0;flex:1}
-.np-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.np-artist{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.controls{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px}
-.ctrl-btns{display:flex;align-items:center;gap:14px}
-.ctrl-btn{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
-.ctrl-btn:hover{color:var(--text)}
-.ctrl-btn svg{width:18px;height:18px;fill:currentColor}
-.ctrl-btn.play-btn{width:42px;height:42px;background:var(--accent2);color:#0a0a0f;border-radius:50%}
-.ctrl-btn.play-btn:hover{background:white;transform:scale(1.05)}
-.ctrl-btn.play-btn svg{width:22px;height:22px}
-.progress-wrap{width:100%;max-width:520px;display:flex;align-items:center;gap:12px}
-.time{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;min-width:34px;text-align:center}
-.progress-bar{flex:1;height:4px;background:var(--border);border-radius:2px;cursor:pointer;position:relative}
-.progress-fill{height:100%;background:var(--accent2);border-radius:2px;width:0%;transition:.25s linear;pointer-events:none}
-.progress-bar:hover .progress-fill{background:white}
-.right-ctrl{display:flex;align-items:center;gap:12px;width:180px;justify-content:flex-end;flex-shrink:0}
-.vol-wrap{display:flex;align-items:center;gap:8px}
-.vol-icon{fill:var(--muted);width:16px;height:16px}
-.vol-slider{-webkit-appearance:none;width:80px;height:3px;background:var(--border);border-radius:2px;outline:none;cursor:pointer}
-.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent2);cursor:pointer}
-.loading-screen{display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:16px}
-.spinner{width:36px;height:36px;border:2px solid var(--border);border-top-color:var(--accent2);border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.status-bar{font-size:12px;color:var(--muted);margin-top:4px}
-.empty-state{text-align:center;padding:60px 20px;color:var(--muted)}
-.empty-state .icon{font-size:48px;margin-bottom:16px}
-.empty-state p{font-size:14px}
-.toast{position:fixed;bottom:100px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 18px;font-size:13px;z-index:999;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none;max-width:280px}
-.toast.show{opacity:1;transform:translateY(0)}
-.repeat-btn.active{color:var(--accent2)}
-.shuffle-btn.active{color:var(--accent2)}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户管理系统 - 企业CRM</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo h1 {
+            font-size: 24px;
+            color: #333;
+        }
+
+        .logo p {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102,126,234,0.4);
+        }
+
+        .btn-outline {
+            background: white;
+            border: 1px solid #ddd;
+            color: #666;
+        }
+
+        .btn-outline:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .label {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .tabs {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .tab-header {
+            display: flex;
+            border-bottom: 1px solid #eee;
+            background: #f8f9fa;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 16px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 24px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .search-bar input, .search-bar select {
+            padding: 10px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .search-bar input {
+            flex: 1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-warning {
+            background: #fed7aa;
+            color: #9b3412;
+        }
+
+        .followup-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .reminder-item {
+            background: #fef3c7;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btns button {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255,255,255,0.8);
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="app" id="app">
-  <aside class="sidebar">
-    <div class="logo">
-      <div class="logo-icon">
-        <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-      </div>
-      <div class="logo-text">Sound<span>Wave</span></div>
-    </div>
-    <div class="nav-section">
-      <div class="nav-label">浏览</div>
-      <div class="nav-item active" id="nav-discover" onclick="switchView('discover')">
-        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
-        在线发现
-      </div>
-      <div class="nav-item" id="nav-local" onclick="switchView('local')">
-        <svg viewBox="0 0 24 24"><path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5c0 1.38-1.12 2.5-2.5 2.5S10 13.88 10 12.5s1.12-2.5 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z"/></svg>
-        本地已下载
-      </div>
-    </div>
-    <div class="nav-section" style="margin-top:12px">
-      <div class="nav-label">风格分类</div>
-    </div>
-    <div class="cat-list" id="catList"></div>
-  </aside>
-
-  <main class="main" id="mainContent">
-    <div class="loading-screen">
-      <div class="spinner"></div>
-      <div style="font-size:14px;color:var(--muted)">连接 Free Music Archive 中...</div>
-      <div class="status-bar" id="loadStatus">正在加载音乐库</div>
-    </div>
-  </main>
-
-  <footer class="player">
-    <div class="now-playing">
-      <div class="np-art" id="npArt">🎵</div>
-      <div class="np-info">
-        <div class="np-title" id="npTitle">未在播放</div>
-        <div class="np-artist" id="npArtist">点击曲目开始</div>
-      </div>
-    </div>
-    <div class="controls">
-      <div class="ctrl-btns">
-        <button class="ctrl-btn shuffle-btn" id="shuffleBtn" onclick="toggleShuffle()" title="随机播放">
-          <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
-        </button>
-        <button class="ctrl-btn" onclick="prevTrack()" title="上一首">
-          <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
-        </button>
-        <button class="ctrl-btn play-btn" id="playBtn" onclick="togglePlay()">
-          <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
-        </button>
-        <button class="ctrl-btn" onclick="nextTrack()" title="下一首">
-          <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm2-8.14L11.03 12 8 14.14V9.86zM16 6h2v12h-2z"/></svg>
-        </button>
-        <button class="ctrl-btn repeat-btn" id="repeatBtn" onclick="toggleRepeat()" title="循环">
-          <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
-        </button>
-      </div>
-      <div class="progress-wrap">
-        <span class="time" id="timeNow">0:00</span>
-        <div class="progress-bar" id="progressBar" onclick="seekTo(event)">
-          <div class="progress-fill" id="progressFill"></div>
+<div class="container">
+    <div class="header">
+        <div class="logo">
+            <h1>📊 客户管理系统 CRM</h1>
+            <p>数据存储在浏览器本地 | 支持导入导出</p>
         </div>
-        <span class="time" id="timeDur">0:00</span>
-      </div>
+        <div style="display: flex; gap: 12px;">
+            <button class="btn btn-outline" id="exportBtn">📥 导出Excel</button>
+            <button class="btn btn-outline" id="importBtn">📤 导入Excel</button>
+            <button class="btn btn-primary" id="addCustomerBtn">➕ 新增客户</button>
+        </div>
     </div>
-    <div class="right-ctrl">
-      <div class="vol-wrap">
-        <svg class="vol-icon" viewBox="0 0 24 24"><path d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5zm7-.17v6.34L9.83 13H7v-2h2.83L12 8.83z"/></svg>
-        <input type="range" class="vol-slider" id="volSlider" min="0" max="100" value="75" oninput="setVol(this.value)">
-      </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="tabs">
+        <div class="tab-header">
+            <button class="tab-btn active" data-tab="tab1">📋 客户列表</button>
+            <button class="tab-btn" data-tab="tab2">📝 跟进记录</button>
+            <button class="tab-btn" data-tab="tab3">⏰ 待办提醒</button>
+            <button class="tab-btn" data-tab="tab4">📈 统计分析</button>
+        </div>
+
+        <div id="tab1" class="tab-content active">
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="搜索公司名称或联系人...">
+                <select id="statusFilter">
+                    <option value="">全部状态</option>
+                    <option value="新线索">新线索</option>
+                    <option value="需求明确">需求明确</option>
+                    <option value="方案报价">方案/报价</option>
+                    <option value="样机验证">样机/验证</option>
+                    <option value="已成交">已成交</option>
+                </select>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr><th>序号</th><th>公司名称</th><th>状态</th><th>价值</th><th>联系人</th><th>电话</th><th>上次跟进</th><th>下次跟进</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="customerList"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab2" class="tab-content">
+            <button class="btn btn-primary" id="addFollowupBtn" style="margin-bottom: 16px;">➕ 添加跟进记录</button>
+            <div id="followupList"></div>
+        </div>
+
+        <div id="tab3" class="tab-content">
+            <div id="reminderList"></div>
+        </div>
+
+        <div id="tab4" class="tab-content">
+            <div id="statContent"></div>
+            <div style="margin-top: 20px; display: flex; gap: 12px;">
+                <button class="btn btn-primary" id="dailyBtn">📝 今日日志</button>
+                <button class="btn btn-primary" id="weeklyBtn">📅 周总结</button>
+                <button class="btn btn-primary" id="monthlyBtn">📆 月总结</button>
+            </div>
+            <div id="reportContent" style="background: #f8f9fa; border-radius: 12px; padding: 20px; margin-top: 20px; white-space: pre-wrap; font-family: monospace;"></div>
+        </div>
     </div>
-  </footer>
+    <footer>💾 数据自动保存 | 所有数据仅存储在您的浏览器中</footer>
 </div>
-<div class="toast" id="toast"></div>
-<audio id="audioEl" crossorigin="anonymous"></audio>
 
+<!-- 客户弹窗 -->
+<div id="customerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">客户信息</h3>
+            <button class="btn btn-outline" onclick="closeModal('customerModal')">✕</button>
+        </div>
+        <form id="customerForm">
+            <input type="hidden" id="editId">
+            <div class="form-row">
+                <div class="form-group"><label>公司名称 *</label><input type="text" id="company" required></div>
+                <div class="form-group"><label>当前状态</label><select id="status">
+                    <option>新线索</option><option>需求明确</option><option>方案报价</option><option>样机验证</option><option>商务谈判</option><option>已成交</option>
+                </select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>价值维度</label><select id="value">
+                    <option>⭐ 低价值</option><option>⭐⭐ 有限价值</option><option>⭐⭐⭐ 项目价值</option><option>⭐⭐⭐⭐ 高价值</option><option>⭐⭐⭐⭐⭐ 战略客户</option>
+                </select></div>
+                <div class="form-group"><label>联系人</label><input type="text" id="contact"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>联系电话</label><input type="text" id="phone"></div>
+                <div class="form-group"><label>下次跟进</label><input type="date" id="nextDate"></div>
+            </div>
+            <div class="form-group"><label>备注/需求</label><textarea id="remark" rows="3"></textarea></div>
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('customerModal')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 跟进弹窗 -->
+<div id="followupModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>添加跟进记录</h3>
+            <button class="btn btn-outline" onclick="closeModal('followupModal')">✕</button>
+        </div>
+        <form id="followupForm">
+            <div class="form-group"><label>选择客户</label><select id="followupCustomer" required></select></div>
+            <div class="form-group"><label>跟进日期</label><input type="date" id="followupDate" required></div>
+            <div class="form-group"><label>跟进内容</label><textarea id="followupContent" rows="4" required></textarea></div>
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button type="button" class="btn btn-outline" onclick="closeModal('followupModal')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<input type="file" id="fileInput" accept=".xlsx,.xls" style="display: none">
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 <script>
-const GENRES=[
-  {id:'electronic',name:'电子',icon:'🎛️',en:'Electronic'},
-  {id:'jazz',name:'爵士',icon:'🎷',en:'Jazz'},
-  {id:'classical',name:'古典',icon:'🎻',en:'Classical'},
-  {id:'folk',name:'民谣',icon:'🪕',en:'Folk'},
-  {id:'ambient',name:'氛围',icon:'🌊',en:'Ambient'},
-  {id:'hiphop',name:'嘻哈',icon:'🎤',en:'Hip-Hop'},
-  {id:'pop',name:'流行',icon:'🎼',en:'Pop'},
-  {id:'rock',name:'摇滚',icon:'🎸',en:'Rock'},
-];
-const MOODS=[
-  {id:'energetic',name:'活力',icon:'⚡'},
-  {id:'relaxed',name:'放松',icon:'😌'},
-  {id:'happy',name:'开心',icon:'😊'},
-  {id:'melancholy',name:'忧郁',icon:'🌧️'},
-  {id:'focused',name:'专注',icon:'🎯'},
-  {id:'calm',name:'平静',icon:'🍃'},
-  {id:'sleep',name:'助眠',icon:'🌙'},
-];
-const SCENES=[
-  {id:'workout',name:'运动',icon:'🏃'},
-  {id:'study',name:'学习',icon:'📚'},
-  {id:'party',name:'派对',icon:'🎉'},
-  {id:'commute',name:'通勤',icon:'🚇'},
-  {id:'dinner',name:'用餐',icon:'🍷'},
-  {id:'meditation',name:'冥想',icon:'🧘'},
-  {id:'sleep',name:'睡眠',icon:'💤'},
-];
+    // 数据存储
+    let customers = [];
+    let followups = [];
+    let nextId = 1;
+    let nextFollowId = 1;
 
-let allTracks=[], currentIdx=-1, isPlaying=false, shuffle=false, repeat=false;
-let activeGenre='', activeMood='', activeScene='', activeFilter='all', searchQ='', currentView='discover';
-let localTracks=JSON.parse(localStorage.getItem('sw_local')||'[]');
-let downloaded=new Set(JSON.parse(localStorage.getItem('sw_downloaded')||'[]'));
-const audio=document.getElementById('audioEl');
-audio.volume=0.75;
+    // 初始化数据
+    function initData() {
+        // 读取本地存储
+        const savedCustomers = localStorage.getItem('crm_customers');
+        if (savedCustomers) {
+            customers = JSON.parse(savedCustomers);
+            nextId = customers.length > 0 ? Math.max(...customers.map(c => c.id)) + 1 : 1;
+        } else {
+            // 示例数据
+            customers = [
+                { id: 1, company: "深圳蓝动精密有限公司", status: "样机验证", value: "⭐⭐⭐⭐ 高价值", contact: "伍工", phone: "15815493520", nextDate: "2026-04-28", remark: "液体控制器生产线检测", lastFollow: "2026-04-22" },
+                { id: 2, company: "上海正宜机器工程技术制造有限公司", status: "方案报价", value: "⭐⭐⭐ 项目价值", contact: "张俞", phone: "13770862232", nextDate: "2026-04-27", remark: "环保水处理上位机", lastFollow: "2026-04-22" },
+                { id: 3, company: "杭州别云科技有限公司", status: "已成交", value: "⭐⭐⭐⭐ 高价值", contact: "潘菁", phone: "13357107208", nextDate: "", remark: "优时机器人运动控制", lastFollow: "2026-04-23" }
+            ];
+            nextId = 4;
+        }
 
-const fmtTime=s=>{if(!s||isNaN(s))return'0:00';const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+(sec<10?'0':'')+sec};
-const toast=msg=>{const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)};
-const setStatus=s=>document.getElementById('loadStatus')&&(document.getElementById('loadStatus').textContent=s);
+        const savedFollowups = localStorage.getItem('crm_followups');
+        if (savedFollowups) {
+            followups = JSON.parse(savedFollowups);
+            nextFollowId = followups.length > 0 ? Math.max(...followups.map(f => f.id)) + 1 : 1;
+        } else {
+            followups = [
+                { id: 1, customerId: 1, date: "2026-04-22", content: "拜访客户，了解项目需求，准备样机测试" },
+                { id: 2, customerId: 2, date: "2026-04-22", content: "产品方案介绍，等待客户内部评估" }
+            ];
+            nextFollowId = 3;
+        }
 
-function inferMood(g=''){
-  g=g.toLowerCase();
-  if(/electronic|dance|edm|techno|trance/.test(g))return'energetic';
-  if(/jazz|blues|soul/.test(g))return'relaxed';
-  if(/ambient|new.age|meditation|sleep/.test(g))return'calm';
-  if(/classical|piano|orchestra/.test(g))return'focused';
-  if(/pop|indie|happy/.test(g))return'happy';
-  if(/metal|punk|rock|hardcore/.test(g))return'energetic';
-  if(/folk|country|acoustic/.test(g))return'relaxed';
-  return'relaxed';
-}
-function inferScene(g=''){
-  g=g.toLowerCase();
-  if(/electronic|dance|edm/.test(g))return'workout';
-  if(/ambient|meditation|new.age/.test(g))return'meditation';
-  if(/classical/.test(g))return'study';
-  if(/jazz/.test(g))return'dinner';
-  if(/sleep/.test(g))return'sleep';
-  return'commute';
-}
+        renderAll();
+    }
 
-async function fetchFMA(genre,page=1){
-  const STATUS_MAP={200:'ok',400:'bad request',404:'not found',500:'server error'};
-  try{
-    const url=`https://freemusicarchive.org/api/get/tracks.json?api_key=60BLHNQCAOUFPIBGLY6UB&limit=20&page=${page}${genre?`&tags=${genre}`:''}`;
-    const r=await fetch(url,{signal:AbortSignal.timeout(8000)});
-    if(!r.ok)return[];
-    const d=await r.json();
-    return(d.dataset||[]).map(t=>({
-      id:'fma_'+t.track_id,title:(t.track_title||'Untitled').trim(),
-      artist:(t.artist_name||'Unknown Artist').trim(),
-      genre:t.track_genres?.[0]?.genre_title||genre||'Music',
-      url:t.track_file||t.track_url||'',
-      duration:t.track_duration||'',source:'FMA',hq:true,
-      mood:inferMood(t.track_genres?.[0]?.genre_title||genre),
-      scene:inferScene(t.track_genres?.[0]?.genre_title||genre),
-    })).filter(t=>t.url);
-  }catch(e){console.warn('FMA error:',e);return[]}
-}
+    function saveData() {
+        localStorage.setItem('crm_customers', JSON.stringify(customers));
+        localStorage.setItem('crm_followups', JSON.stringify(followups));
+    }
 
-async function fetchJamendo(genre){
-  try{
-    const url=`https://api.jamendo.com/v3.0/tracks/?client_id=b6747d04&format=json&limit=15&tags=${genre}&audioformat=mp32`;
-    const r=await fetch(url,{signal:AbortSignal.timeout(8000)});
-    if(!r.ok)return[];
-    const d=await r.json();
-    return(d.results||[]).map(t=>({
-      id:'jam_'+t.id,title:t.name,artist:t.artist_name,
-      genre:genre,url:t.audio,
-      source:'Jamendo',hq:false,
-      mood:inferMood(genre),scene:inferScene(genre),
-    })).filter(t=>t.url);
-  }catch(e){console.warn('Jamendo error:',e);return[]}
-}
+    function renderAll() {
+        renderStats();
+        renderCustomerList();
+        renderFollowupList();
+        renderReminders();
+        renderStatistics();
+    }
 
-async function buildLibrary(){
-  const tasks=[
-    fetchFMA('electronic'),fetchFMA('jazz'),fetchFMA('classical'),
-    fetchFMA('folk'),fetchFMA('ambient'),fetchFMA('pop'),
-    fetchJamendo('electronic'),fetchJamendo('jazz'),fetchJamendo('ambient'),fetchJamendo('folk'),
-  ];
-  let loaded=0;
-  const results=await Promise.allSettled(tasks.map(p=>p.then(r=>{loaded++;setStatus(`已加载 ${allTracks.length} 首...`);return r})));
-  let tracks=[];
-  results.forEach(r=>{if(r.status==='fulfilled'&&Array.isArray(r.value))tracks=[...tracks,...r.value]});
-  // deduplicate by url
-  const seen=new Set();
-  tracks=tracks.filter(t=>{if(seen.has(t.url))return false;seen.add(t.url);return true});
-  if(tracks.length<3){
-    console.warn('API unavailable, using demo data');
-    tracks=getDemoTracks();
-    toast('⚠️ 无法连接API，显示演示数据。请检查网络。');
-  }
-  allTracks=tracks;
-}
+    function renderStats() {
+        const total = customers.length;
+        const highValue = customers.filter(c => c.value.includes('⭐⭐⭐⭐')).length;
+        const today = new Date().toISOString().slice(0, 10);
+        const needFollow = customers.filter(c => c.nextDate && c.nextDate <= today).length;
+        const recent = followups.filter(f => f.date >= new Date(Date.now() - 7*86400000).toISOString().slice(0,10)).length;
 
-function getDemoTracks(){
-  return[
-    {id:'d1',title:'Electric Dreams',artist:'SynthWave Collective',genre:'Electronic',mood:'energetic',scene:'workout',source:'Demo',hq:true,url:''},
-    {id:'d2',title:'Midnight Jazz Café',artist:'The Blue Notes',genre:'Jazz',mood:'relaxed',scene:'dinner',source:'Demo',hq:true,url:''},
-    {id:'d3',title:'Forest Meditation',artist:'Ambient Echoes',genre:'Ambient',mood:'calm',scene:'meditation',source:'Demo',hq:true,url:''},
-    {id:'d4',title:'Study Session',artist:'Classical Focus',genre:'Classical',mood:'focused',scene:'study',source:'Demo',hq:true,url:''},
-    {id:'d5',title:'Morning Run',artist:'BPM Factory',genre:'Electronic',mood:'energetic',scene:'workout',source:'Demo',hq:true,url:''},
-    {id:'d6',title:'Rainy Sunday',artist:'Folk Stories',genre:'Folk',mood:'melancholy',scene:'commute',source:'Demo',hq:true,url:''},
-    {id:'d7',title:'City Lights',artist:'Urban Beats',genre:'Pop',mood:'happy',scene:'commute',source:'Demo',hq:true,url:''},
-    {id:'d8',title:'Ocean Waves',artist:'Nature Sounds',genre:'Ambient',mood:'sleep',scene:'sleep',source:'Demo',hq:true,url:''},
-    {id:'d9',title:'Joyful Morning',artist:'Sunshine Band',genre:'Pop',mood:'happy',scene:'party',source:'Demo',hq:true,url:''},
-    {id:'d10',title:'Deep Focus',artist:'Binaural Project',genre:'Ambient',mood:'focused',scene:'study',source:'Demo',hq:true,url:''},
-    {id:'d11',title:'Jazz Ballad No.3',artist:'Trio Midnight',genre:'Jazz',mood:'relaxed',scene:'dinner',source:'Demo',hq:true,url:''},
-    {id:'d12',title:'Rock Anthem',artist:'Thunder Road',genre:'Rock',mood:'energetic',scene:'workout',source:'Demo',hq:true,url:''},
-  ];
-}
+        document.getElementById('statsGrid').innerHTML = `
+            <div class="stat-card"><div class="label">总客户数</div><div class="value">${total}</div></div>
+            <div class="stat-card"><div class="label">高价值客户</div><div class="value">${highValue}</div></div>
+            <div class="stat-card"><div class="label">待跟进</div><div class="value" style="color:#f59e0b">${needFollow}</div></div>
+            <div class="stat-card"><div class="label">本周跟进</div><div class="value">${recent}</div></div>
+        `;
+    }
 
-function filteredTracks(){
-  let tracks=currentView==='local'?localTracks.map(id=>allTracks.find(t=>t.id===id)).filter(Boolean):allTracks;
-  return tracks.filter(t=>{
-    const q=searchQ.toLowerCase();
-    if(q&&!t.title.toLowerCase().includes(q)&&!t.artist.toLowerCase().includes(q)&&!(t.genre||'').toLowerCase().includes(q))return false;
-    if(activeFilter==='genre'&&activeGenre&&(t.genre||'').toLowerCase()!==activeGenre.toLowerCase())return false;
-    if(activeFilter==='mood'&&activeMood&&(t.mood||'')!==activeMood)return false;
-    if(activeFilter==='scene'&&activeScene&&(t.scene||'')!==activeScene)return false;
-    return true;
-  });
-}
+    function renderCustomerList() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        
+        let filtered = customers.filter(c => {
+            const matchSearch = c.company.toLowerCase().includes(search) || c.contact.toLowerCase().includes(search);
+            const matchStatus = !statusFilter || c.status === statusFilter;
+            return matchSearch && matchStatus;
+        });
 
-function renderCats(){
-  const el=document.getElementById('catList');
-  el.innerHTML=GENRES.map(g=>{
-    const cnt=allTracks.filter(t=>(t.genre||'').toLowerCase()===g.en.toLowerCase()).length;
-    return`<div class="cat-chip ${activeFilter==='genre'&&activeGenre===g.en?'active':''}" onclick="setGenreFilter('${g.en}')">${g.icon} ${g.name}<span class="badge-sm">${cnt}</span></div>`;
-  }).join('');
-}
+        const tbody = document.getElementById('customerList');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">暂无数据，点击"新增客户"添加</td></tr>';
+            return;
+        }
 
-function setGenreFilter(en){
-  activeFilter='genre';activeGenre=activeGenre===en?'':en;
-  renderMain();renderCats();
-}
+        tbody.innerHTML = filtered.map((c, idx) => {
+            let valueClass = c.value.includes('⭐⭐⭐⭐') ? 'badge-success' : 'badge-warning';
+            return `
+                <tr>
+                    <td>${idx+1}</td>
+                    <td><strong>${c.company}</strong></td>
+                    <td><span class="badge ${valueClass}">${c.status}</span></td>
+                    <td>${c.value}</td>
+                    <td>${c.contact}</td>
+                    <td>${c.phone}</td>
+                    <td>${c.lastFollow || '-'}</td>
+                    <td>${c.nextDate || '-'}</td>
+                    <td class="action-btns">
+                        <button class="btn btn-outline" onclick="editCustomer(${c.id})">编辑</button>
+                        <button class="btn btn-outline" onclick="quickFollowup(${c.id})">跟进</button>
+                        <button class="btn btn-outline" onclick="deleteCustomer(${c.id})" style="color:#ef4444;">删除</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
 
-function renderMain(){
-  if(currentView==='local'){renderLocalView();return;}
-  const tracks=filteredTracks();
-  const mc=document.getElementById('mainContent');
-  mc.innerHTML=`
-  <div class="topbar">
-    <div class="search-wrap">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-      <input class="search-input" placeholder="搜索歌名、艺术家、风格..." id="searchInput" value="${searchQ}" oninput="searchQ=this.value;renderMain()">
-    </div>
-    <button class="filter-btn ${activeFilter==='all'?'active':''}" onclick="activeFilter='all';activeGenre='';activeMood='';activeScene='';renderMain();renderCats()">全部</button>
-    <button class="filter-btn ${activeFilter==='mood'?'active':''}" onclick="activeFilter=activeFilter==='mood'?'all':'mood';renderMain()">按情绪</button>
-    <button class="filter-btn ${activeFilter==='scene'?'active':''}" onclick="activeFilter=activeFilter==='scene'?'all':'scene';renderMain()">按场景</button>
-  </div>
-  ${activeFilter==='mood'?`<div class="tag-row">${MOODS.map(m=>`<div class="tag ${activeMood===m.id?'active':''}" onclick="activeMood='${activeMood===m.id?'':m.id}';renderMain()">${m.icon} ${m.name}</div>`).join('')}</div>`:''}
-  ${activeFilter==='scene'?`<div class="tag-row">${SCENES.map(s=>`<div class="tag ${activeScene===s.id?'active':''}" onclick="activeScene='${activeScene===s.id?'':s.id}';renderMain()">${s.icon} ${s.name}</div>`).join('')}</div>`:''}
-  ${activeFilter==='all'&&!searchQ?`<div>
-    <div class="section-header" style="margin-bottom:14px"><div class="section-title">风格</div></div>
-    <div class="genre-grid">${GENRES.map(g=>`<div class="genre-card" onclick="setGenreFilter('${g.en}')"><div class="genre-icon">${g.icon}</div><div class="genre-name">${g.name}</div><div class="genre-count">${allTracks.filter(t=>(t.genre||'').toLowerCase()===g.en.toLowerCase()).length} 首</div></div>`).join('')}</div>
-  </div>`:''}
-  <div class="section-header">
-    <div class="section-title">${tracks.length} 首曲目</div>
-    <div class="section-sub">FMA · Jamendo · Internet Archive</div>
-  </div>
-  <div class="track-list">${tracks.length===0?'<div class="empty-state"><div class="icon">🎵</div><p>未找到匹配的曲目</p></div>':tracks.map((t,i)=>`
-  <div class="track-item ${currentIdx===allTracks.indexOf(t)?'playing':''}" ondblclick="playTrack(${allTracks.indexOf(t)})" onclick="playTrack(${allTracks.indexOf(t)})">
-    <div class="track-num-cell">
-      <span class="track-num">${i+1}</span>
-      <svg class="play-icon-small" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-    </div>
-    <div class="track-info">
-      <div class="track-title">${escHtml(t.title)}</div>
-      <div class="track-artist">${escHtml(t.artist)}</div>
-    </div>
-    <div class="track-badges">
-      ${t.hq?'<span class="badge badge-hq">HQ</span>':''}
-      <span class="badge badge-genre">${escHtml(t.genre||'Music')}</span>
-      ${t.mood?`<span class="badge badge-mood">${MOODS.find(m=>m.id===t.mood)?.name||t.mood}</span>`:''}
-      <span class="badge badge-source">${escHtml(t.source||'')}</span>
-      ${downloaded.has(t.id)?'<span class="badge badge-dl">已下载</span>':''}
-    </div>
-    <button class="track-dl ${downloaded.has(t.id)?'downloaded':''}" onclick="event.stopPropagation();downloadTrack(${allTracks.indexOf(t)})" title="${downloaded.has(t.id)?'已下载':'下载 MP3'}">
-      ${downloaded.has(t.id)?
-        '<svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>':
-        '<svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>'}
-    </button>
-  </div>`).join('')}</div>`;
-}
+    function renderFollowupList() {
+        const container = document.getElementById('followupList');
+        if (followups.length === 0) {
+            container.innerHTML = '<p style="text-align:center;padding:40px;">暂无跟进记录</p>';
+            return;
+        }
 
-function renderLocalView(){
-  const ids=JSON.parse(localStorage.getItem('sw_local')||'[]');
-  const tracks=ids.map(id=>allTracks.find(t=>t.id===id)).filter(Boolean);
-  document.getElementById('mainContent').innerHTML=`
-  <div class="section-header" style="margin-bottom:20px">
-    <div class="section-title">本地已下载</div>
-    <div class="section-sub">${tracks.length} 首 · 点击下载按钮保存到本地文件夹</div>
-  </div>
-  ${tracks.length===0?`<div class="empty-state"><div class="icon">📁</div><p>暂无已下载音乐</p><p style="font-size:12px;margin-top:8px">在"在线发现"中点击 ↓ 按钮下载</p></div>`:`
-  <div class="track-list">${tracks.map((t,i)=>`
-  <div class="track-item ${currentIdx===allTracks.indexOf(t)?'playing':''}" onclick="playTrack(${allTracks.indexOf(t)})">
-    <div class="track-num-cell"><span class="track-num">${i+1}</span><svg class="play-icon-small" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
-    <div class="track-info"><div class="track-title">${escHtml(t.title)}</div><div class="track-artist">${escHtml(t.artist)}</div></div>
-    <div class="track-badges"><span class="badge badge-dl">已下载</span><span class="badge badge-genre">${escHtml(t.genre||'')}</span></div>
-    <button class="track-dl downloaded" title="已下载"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg></button>
-  </div>`).join('')}</div>`}`;
-}
+        const sorted = [...followups].sort((a,b) => new Date(b.date) - new Date(a.date));
+        container.innerHTML = sorted.map(f => {
+            const customer = customers.find(c => c.id === f.customerId);
+            return `
+                <div class="followup-item">
+                    <div style="font-weight:600; margin-bottom:8px;">📅 ${f.date} | 👤 ${customer?.company || '客户已删除'}</div>
+                    <div>${f.content}</div>
+                    <div style="margin-top:8px;"><button class="btn btn-outline" onclick="deleteFollowup(${f.id})" style="padding:2px 8px; font-size:12px;">删除</button></div>
+                </div>
+            `;
+        }).join('');
+    }
 
-function escHtml(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+    function renderReminders() {
+        const today = new Date().toISOString().slice(0,10);
+        const needFollow = customers.filter(c => c.nextDate && c.nextDate <= today);
+        const container = document.getElementById('reminderList');
+        
+        if (needFollow.length === 0) {
+            container.innerHTML = '<p style="text-align:center;padding:40px;">🎉 所有客户都在跟进中！</p>';
+            return;
+        }
 
-function playTrack(idx){
-  const t=allTracks[idx];if(!t)return;
-  currentIdx=idx;isPlaying=false;
-  document.getElementById('npTitle').textContent=t.title;
-  document.getElementById('npArtist').textContent=t.artist;
-  const gIcon=GENRES.find(g=>g.en.toLowerCase()===(t.genre||'').toLowerCase())?.icon||'🎵';
-  document.getElementById('npArt').textContent=gIcon;
-  if(t.url){
-    audio.src=t.url;
-    audio.play().then(()=>{isPlaying=true;updatePlayBtn();}).catch(e=>{
-      console.error(e);toast('⚠️ 无法播放，可能需要网络或此曲目不可用');
-      isPlaying=false;updatePlayBtn();
+        container.innerHTML = needFollow.map(c => `
+            <div class="reminder-item">
+                <strong>🔔 ${c.company}</strong><br>
+                📅 计划跟进日期：${c.nextDate}<br>
+                📝 客户需求：${c.remark || '无'}<br>
+                <button class="btn btn-primary" style="margin-top:8px;" onclick="quickFollowup(${c.id})">✍️ 立即记录跟进</button>
+            </div>
+        `).join('');
+    }
+
+    function renderStatistics() {
+        const statusCount = {};
+        customers.forEach(c => { statusCount[c.status] = (statusCount[c.status] || 0) + 1; });
+        
+        let statusHtml = '<div style="background:#f8f9fa; padding:20px; border-radius:12px;"><h4>📊 客户状态分布</h4>';
+        for (let [status, count] of Object.entries(statusCount)) {
+            statusHtml += `<p>${status}: ${count} 家 (${Math.round(count/customers.length*100)}%)</p>`;
+        }
+        
+        const valueCount = {};
+        customers.forEach(c => { 
+            let val = c.value.split(' ')[0];
+            valueCount[val] = (valueCount[val] || 0) + 1;
+        });
+        statusHtml += '<h4 style="margin-top:16px;">⭐ 价值分布</h4>';
+        for (let [val, count] of Object.entries(valueCount)) {
+            statusHtml += `<p>${val}: ${count} 家</p>`;
+        }
+        statusHtml += `<p style="margin-top:16px;"><strong>总客户数：</strong>${customers.length}</p>`;
+        statusHtml += `<p><strong>总跟进次数：</strong>${followups.length}</p>`;
+        statusHtml += '</div>';
+        
+        document.getElementById('statContent').innerHTML = statusHtml;
+    }
+
+    function generateDailyLog() {
+        const today = new Date().toISOString().slice(0,10);
+        const todayFollows = followups.filter(f => f.date === today);
+        let log = `【每日工作日志 - ${today}】\n${'='.repeat(40)}\n`;
+        log += `今日跟进客户数：${todayFollows.length}\n\n`;
+        
+        if (todayFollows.length > 0) {
+            log += '跟进详情：\n';
+            todayFollows.forEach(f => {
+                const c = customers.find(c => c.id === f.customerId);
+                log += `\n▸ ${c?.company}：${f.content}\n`;
+            });
+        } else {
+            log += '今日暂无跟进记录\n';
+        }
+        
+        document.getElementById('reportContent').innerText = log;
+        document.querySelector('[data-tab="tab4"]').click();
+    }
+
+    function generateWeeklyReport() {
+        const weekAgo = new Date();
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        const weekAgoStr = weekAgo.toISOString().slice(0,10);
+        const weekFollows = followups.filter(f => f.date >= weekAgoStr);
+        const uniqueCustomers = new Set(weekFollows.map(f => f.customerId));
+        
+        let report = `【周总结 - ${weekAgoStr} 至 ${new Date().toISOString().slice(0,10)}】\n${'='.repeat(40)}\n`;
+        report += `本周跟进次数：${weekFollows.length}\n`;
+        report += `本周活跃客户：${uniqueCustomers.size} 家\n`;
+        report += `当前总客户数：${customers.length}\n`;
+        report += `高价值客户占比：${Math.round(customers.filter(c => c.value.includes('⭐⭐⭐⭐')).length / customers.length * 100)}%\n\n`;
+        report += `📌 下周计划：\n`;
+        report += `• 重点跟进待提醒客户\n`;
+        report += `• 推进方案报价阶段项目\n`;
+        
+        document.getElementById('reportContent').innerText = report;
+        document.querySelector('[data-tab="tab4"]').click();
+    }
+
+    function generateMonthlyReport() {
+        const monthAgo = new Date();
+        monthAgo.setMonth(monthAgo.getMonth() - 1);
+        const monthAgoStr = monthAgo.toISOString().slice(0,10);
+        const monthFollows = followups.filter(f => f.date >= monthAgoStr);
+        
+        let report = `【月总结 - ${monthAgoStr} 至 ${new Date().toISOString().slice(0,10)}】\n${'='.repeat(40)}\n`;
+        report += `月度跟进总数：${monthFollows.length}\n`;
+        report += `月度活跃客户：${new Set(monthFollows.map(f => f.customerId)).size} 家\n`;
+        report += `成交客户数：${customers.filter(c => c.status === '已成交').length} 家\n\n`;
+        report += `🎯 下月目标：\n`;
+        report += `• 提升高价值客户跟进频率\n`;
+        report += `• 推动3个以上项目进入样机阶段\n`;
+        
+        document.getElementById('reportContent').innerText = report;
+        document.querySelector('[data-tab="tab4"]').click();
+    }
+
+    // CRUD操作
+    function editCustomer(id) {
+        const c = customers.find(c => c.id === id);
+        if (!c) return;
+        document.getElementById('editId').value = c.id;
+        document.getElementById('company').value = c.company;
+        document.getElementById('status').value = c.status;
+        document.getElementById('value').value = c.value;
+        document.getElementById('contact').value = c.contact;
+        document.getElementById('phone').value = c.phone;
+        document.getElementById('nextDate').value = c.nextDate || '';
+        document.getElementById('remark').value = c.remark || '';
+        document.getElementById('modalTitle').innerText = '编辑客户';
+        document.getElementById('customerModal').classList.add('active');
+    }
+
+    function deleteCustomer(id) {
+        if (confirm('确定删除该客户吗？相关跟进记录也会被删除。')) {
+            customers = customers.filter(c => c.id !== id);
+            followups = followups.filter(f => f.customerId !== id);
+            saveData();
+            renderAll();
+        }
+    }
+
+    function deleteFollowup(id) {
+        if (confirm('确定删除这条跟进记录吗？')) {
+            followups = followups.filter(f => f.id !== id);
+            saveData();
+            renderAll();
+        }
+    }
+
+    function quickFollowup(customerId) {
+        const content = prompt('请输入跟进内容：');
+        if (content && content.trim()) {
+            const today = new Date().toISOString().slice(0,10);
+            followups.push({ id: nextFollowId++, customerId: customerId, date: today, content: content });
+            const customer = customers.find(c => c.id === customerId);
+            if (customer) customer.lastFollow = today;
+            saveData();
+            renderAll();
+            alert('跟进记录已保存');
+        }
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('active');
+    }
+
+    // 导出Excel
+    function exportToExcel() {
+        const exportData = customers.map(c => ({
+            '公司名称': c.company,
+            '当前状态': c.status,
+            '价值维度': c.value,
+            '联系人': c.contact,
+            '联系电话': c.phone,
+            '下次跟进日期': c.nextDate || '',
+            '客户需求': c.remark || '',
+            '最后跟进': c.lastFollow || ''
+        }));
+        const ws = XLSX.utils.json_to_sheet(exportData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '客户列表');
+        XLSX.writeFile(wb, `CRM_客户数据_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    // 导入Excel
+    function importExcel() {
+        document.getElementById('fileInput').click();
+    }
+
+    function handleImport(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet);
+            
+            let count = 0;
+            for (const row of rows) {
+                const company = row['公司名称'] || row['公司'] || Object.values(row)[0];
+                if (company) {
+                    customers.push({
+                        id: nextId++,
+                        company: String(company),
+                        status: row['当前状态'] || row['状态'] || '新线索',
+                        value: row['价值维度'] || row['价值'] || '⭐⭐⭐ 项目价值',
+                        contact: row['联系人'] || '',
+                        phone: row['联系电话'] || row['电话'] || '',
+                        nextDate: row['下次跟进日期'] || '',
+                        remark: row['客户需求'] || row['备注'] || '',
+                        lastFollow: ''
+                    });
+                    count++;
+                }
+            }
+            saveData();
+            renderAll();
+            alert(`成功导入 ${count} 条客户数据`);
+        };
+        reader.readAsArrayBuffer(file);
+        event.target.value = '';
+    }
+
+    function openAddCustomer() {
+        document.getElementById('customerForm').reset();
+        document.getElementById('editId').value = '';
+        document.getElementById('modalTitle').innerText = '新增客户';
+        document.getElementById('customerModal').classList.add('active');
+    }
+
+    function openAddFollowup() {
+        const select = document.getElementById('followupCustomer');
+        select.innerHTML = '<option value="">请选择客户</option>' + customers.map(c => `<option value="${c.id}">${c.company}</option>`).join('');
+        document.getElementById('followupDate').valueAsDate = new Date();
+        document.getElementById('followupContent').value = '';
+        document.getElementById('followupModal').classList.add('active');
+    }
+
+    // 表单提交
+    document.getElementById('customerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const data = {
+            company: document.getElementById('company').value,
+            status: document.getElementById('status').value,
+            value: document.getElementById('value').value,
+            contact: document.getElementById('contact').value,
+            phone: document.getElementById('phone').value,
+            nextDate: document.getElementById('nextDate').value,
+            remark: document.getElementById('remark').value,
+            lastFollow: ''
+        };
+        
+        if (id) {
+            const index = customers.findIndex(c => c.id == id);
+            if (index !== -1) customers[index] = { ...customers[index], ...data, id: parseInt(id) };
+        } else {
+            data.id = nextId++;
+            customers.push(data);
+        }
+        saveData();
+        closeModal('customerModal');
+        renderAll();
     });
-  }else{
-    toast('🎵 演示模式 — 真实部署后加载来自API的音频');
-    isPlaying=true;updatePlayBtn();
-  }
-  renderMain();
-}
 
-function togglePlay(){
-  if(currentIdx<0){if(filteredTracks().length>0)playTrack(allTracks.indexOf(filteredTracks()[0]));return;}
-  if(isPlaying){audio.pause();isPlaying=false;}
-  else{if(audio.src&&audio.src!==location.href){audio.play().then(()=>{isPlaying=true;updatePlayBtn();});}else{isPlaying=true;}}
-  updatePlayBtn();
-}
+    document.getElementById('followupForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const customerId = parseInt(document.getElementById('followupCustomer').value);
+        const date = document.getElementById('followupDate').value;
+        const content = document.getElementById('followupContent').value;
+        
+        if (!customerId || !date || !content) {
+            alert('请填写完整信息');
+            return;
+        }
+        
+        followups.push({ id: nextFollowId++, customerId, date, content });
+        const customer = customers.find(c => c.id === customerId);
+        if (customer) customer.lastFollow = date;
+        saveData();
+        closeModal('followupModal');
+        renderAll();
+        alert('跟进记录已保存');
+    });
 
-function updatePlayBtn(){
-  document.getElementById('playIcon').innerHTML=isPlaying?'<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>':'<path d="M8 5v14l11-7z"/>';
-}
+    // Tab切换
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
 
-function nextTrack(){
-  const tracks=filteredTracks();if(!tracks.length)return;
-  let cur=tracks.findIndex(t=>allTracks.indexOf(t)===currentIdx);
-  let next;
-  if(shuffle)next=Math.floor(Math.random()*tracks.length);
-  else next=(cur+1)%tracks.length;
-  playTrack(allTracks.indexOf(tracks[next]));
-}
-function prevTrack(){
-  const tracks=filteredTracks();if(!tracks.length)return;
-  let cur=tracks.findIndex(t=>allTracks.indexOf(t)===currentIdx);
-  let prev=(cur-1+tracks.length)%tracks.length;
-  playTrack(allTracks.indexOf(tracks[prev]));
-}
+    // 按钮绑定事件
+    document.getElementById('exportBtn').addEventListener('click', exportToExcel);
+    document.getElementById('importBtn').addEventListener('click', importExcel);
+    document.getElementById('addCustomerBtn').addEventListener('click', openAddCustomer);
+    document.getElementById('addFollowupBtn').addEventListener('click', openAddFollowup);
+    document.getElementById('dailyBtn').addEventListener('click', generateDailyLog);
+    document.getElementById('weeklyBtn').addEventListener('click', generateWeeklyReport);
+    document.getElementById('monthlyBtn').addEventListener('click', generateMonthlyReport);
+    document.getElementById('fileInput').addEventListener('change', handleImport);
+    document.getElementById('searchInput').addEventListener('input', renderCustomerList);
+    document.getElementById('statusFilter').addEventListener('change', renderCustomerList);
 
-function toggleShuffle(){shuffle=!shuffle;document.getElementById('shuffleBtn').classList.toggle('active',shuffle);toast(shuffle?'🔀 随机播放已开启':'随机播放已关闭')}
-function toggleRepeat(){repeat=!repeat;document.getElementById('repeatBtn').classList.toggle('active',repeat);toast(repeat?'🔁 单曲循环已开启':'循环已关闭')}
+    // 点击模态框外部关闭
+    window.onclick = function(e) {
+        if (e.target.classList.contains('modal')) {
+            e.target.classList.remove('active');
+        }
+    }
 
-function downloadTrack(idx){
-  const t=allTracks[idx];if(!t)return;
-  if(t.url){
-    const a=document.createElement('a');
-    const fname=`${t.artist} - ${t.title}.mp3`.replace(/[\\/:*?"<>|]/g,'_');
-    a.href=t.url;a.download=fname;a.target='_blank';
-    document.body.appendChild(a);a.click();document.body.removeChild(a);
-    toast(`⬇ 开始下载: ${t.title}`);
-  }else{
-    toast('⚠️ 演示模式下无法下载');return;
-  }
-  downloaded.add(t.id);
-  const ids=JSON.parse(localStorage.getItem('sw_local')||'[]');
-  if(!ids.includes(t.id)){ids.push(t.id);localStorage.setItem('sw_local',JSON.stringify(ids));}
-  localStorage.setItem('sw_downloaded',JSON.stringify([...downloaded]));
-  renderMain();
-}
-
-function switchView(v){
-  currentView=v;
-  document.getElementById('nav-discover').classList.toggle('active',v==='discover');
-  document.getElementById('nav-local').classList.toggle('active',v==='local');
-  renderMain();
-}
-
-audio.addEventListener('timeupdate',()=>{
-  if(!audio.duration||isNaN(audio.duration))return;
-  const p=(audio.currentTime/audio.duration)*100;
-  document.getElementById('progressFill').style.width=p+'%';
-  document.getElementById('timeNow').textContent=fmtTime(audio.currentTime);
-  document.getElementById('timeDur').textContent=fmtTime(audio.duration);
-});
-audio.addEventListener('ended',()=>{if(repeat)audio.play();else nextTrack();});
-document.getElementById('progressBar').addEventListener('click',e=>{
-  if(!audio.duration)return;
-  const bar=e.currentTarget;const ratio=e.offsetX/bar.offsetWidth;
-  audio.currentTime=ratio*audio.duration;
-});
-document.getElementById('volSlider').addEventListener('input',function(){audio.volume=this.value/100;});
-
-async function init(){
-  await buildLibrary();
-  renderMain();
-  renderCats();
-}
-init();
+    // 启动
+    initData();
 </script>
 </body>
 </html>
